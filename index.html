@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CONTROLE DE ESTOQUE MADA</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <style>
+    body { font-family: 'Inter', sans-serif; background:#f0f0f0; color:#333; }
+    .sidebar { background:#2a2a2a; color:#e0e0e0; }
+    .sidebar-item { background:#3a3a3a; color:#e0e0e0; border-radius:0.5rem; }
+    .sidebar-item.active { background:#d1b5a5; color:#333; }
+    .card-panel { background:#fff; border-radius:0.75rem; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); }
+    .form-section { background:#fdfaf7; border:1px solid #eee; border-radius:0.75rem; }
+    .input-field { border:1px solid #ccc; background:#fff; }
+    .btn-primary { background:#d1b5a5; color:#fff; }
+    .btn-primary:hover { background:#c0a090; }
+    .btn-filter { background:#8c7366; color:#fff; }
+    .btn-remove { color:#e57373; }
+    .btn-remove:hover { color:#d32f2f; }
+    .status-low { color:#ef4444; font-weight:bold; }
+    .status-alert { color:#f59e0b; font-weight:bold; }
+    .status-high { color:#10b981; font-weight:bold; }
+  </style>
+</head>
+<body class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <aside class="sidebar w-64 p-6 flex flex-col items-center">
+    <div class="flex items-center space-x-2 mb-8">
+      <div class="bg-[#d1b5a5] p-2 rounded-full">
+        <i class="fas fa-box text-[#333] text-xl"></i>
+      </div>
+      <span class="text-white font-bold text-lg">MADA Marcenaria</span>
+    </div>
+    <h2 class="text-white text-lg font-semibold mb-6">Controle de Estoque</h2>
+    <nav class="w-full space-y-4">
+      <button id="showCadastroBtn" class="sidebar-item active w-full flex items-center px-4 py-3">Cadastro</button>
+      <button id="showInventarioBtn" class="sidebar-item w-full flex items-center px-4 py-3">Inventário</button>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content flex-1 p-8">
+    <div class="max-w-7xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6">Sistema de Controle de Estoque</h1>
+
+      <!-- Cadastro -->
+      <section id="cadastroSection" class="form-section p-8 space-y-6">
+        <h2 class="text-2xl font-semibold">Cadastro de Produtos MDF</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div>
+            <label>Nome *</label>
+            <input type="text" id="productName" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+          <div>
+            <label>Comprimento (mm)</label>
+            <input type="number" id="productLength" value="0" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+          <div>
+            <label>Largura (mm)</label>
+            <input type="number" id="productWidth" value="0" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+          <div>
+            <label>Espessura (mm)</label>
+            <input type="number" id="productThickness" value="0" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+          <div>
+            <label>Quantidade *</label>
+            <input type="number" id="productQuantity" value="0" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+          <div>
+            <label>Localização</label>
+            <input type="text" id="productLocation" class="input-field w-full px-4 py-2 rounded-md"/>
+          </div>
+        </div>
+        <button id="addProductBtn" class="btn-primary px-6 py-3 rounded-md">Adicionar Produto</button>
+      </section>
+
+      <!-- Inventário -->
+      <section id="inventarioSection" class="form-section p-8 space-y-6 mt-8 hidden">
+        <h2 class="text-2xl font-semibold">Inventário de Produtos</h2>
+        <div class="overflow-x-auto border">
+          <table class="min-w-full">
+            <thead>
+              <tr class="bg-gray-100">
+                <th class="px-3 py-2">Nome</th>
+                <th class="px-3 py-2">Dimensões</th>
+                <th class="px-3 py-2">Quantidade</th>
+                <th class="px-3 py-2">Localização</th>
+                <th class="px-3 py-2">Status</th>
+                <th class="px-3 py-2">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
+
+  <script>
+    // Config Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyBqVwZl3jvdQ6Fcq2d835wcJToSCM2x7Tg",
+      authDomain: "controle-mada-marcenaria.firebaseapp.com",
+      projectId: "controle-mada-marcenaria",
+      storageBucket: "controle-mada-marcenaria.firebasestorage.app",
+      messagingSenderId: "496750716082",
+      appId: "1:496750716082:web:600bef676b56ec235815ab",
+      measurementId: "G-1WTSM4K0TJ"
+    };
+    const app = firebase.initializeApp(firebaseConfig);
+    const analytics = firebase.analytics();
+    const db = firebase.firestore();
+
+    // Elements
+    const addBtn = document.getElementById("addProductBtn");
+    const inventoryTableBody = document.getElementById("inventoryTableBody");
+    const cadastroSection = document.getElementById("cadastroSection");
+    const inventarioSection = document.getElementById("inventarioSection");
+    const showCadastroBtn = document.getElementById("showCadastroBtn");
+    const showInventarioBtn = document.getElementById("showInventarioBtn");
+
+    // Add Product
+    addBtn.addEventListener("click", async () => {
+      const name = document.getElementById("productName").value;
+      const length = parseInt(document.getElementById("productLength").value);
+      const width = parseInt(document.getElementById("productWidth").value);
+      const thickness = parseInt(document.getElementById("productThickness").value);
+      const quantity = parseInt(document.getElementById("productQuantity").value);
+      const location = document.getElementById("productLocation").value;
+
+      if (!name || quantity < 0) { alert("Preencha os campos obrigatórios"); return; }
+
+      await db.collection("produtos").add({name,length,width,thickness,quantity,location});
+      alert("Produto adicionado!");
+    });
+
+    // Render Inventory
+    function renderInventory(snapshot) {
+      inventoryTableBody.innerHTML = "";
+      snapshot.forEach(doc => {
+        const product = doc.data();
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td class="px-3 py-2">${product.name}</td>
+          <td class="px-3 py-2">${product.length}x${product.width}x${product.thickness}</td>
+          <td class="px-3 py-2"><input type="number" value="${product.quantity}" min="0"
+            onchange="updateQuantity('${doc.id}', this.value)" class="border px-2 w-20"/></td>
+          <td class="px-3 py-2">${product.location}</td>
+          <td class="px-3 py-2">${product.quantity < 10 ? "ESTOQUE BAIXO" : product.quantity < 20 ? "FIQUE ATENTO" : "ESTOQUE ALTO"}</td>
+          <td class="px-3 py-2"><button onclick="deleteProduct('${doc.id}')" class="btn-remove">Remover</button></td>
+        `;
+        inventoryTableBody.appendChild(row);
+      });
+    }
+
+    // Listen Firestore
+    db.collection("produtos").onSnapshot(renderInventory);
+
+    // Update
+    async function updateQuantity(id, newQty) {
+      await db.collection("produtos").doc(id).update({ quantity: parseInt(newQty) });
+    }
+
+    // Delete
+    async function deleteProduct(id) {
+      await db.collection("produtos").doc(id).delete();
+    }
+
+    // Navigation
+    showCadastroBtn.addEventListener("click", () => {
+      cadastroSection.classList.remove("hidden"); inventarioSection.classList.add("hidden");
+    });
+    showInventarioBtn.addEventListener("click", () => {
+      cadastroSection.classList.add("hidden"); inventarioSection.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
